@@ -3,20 +3,548 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>音声テスト</title>
+  <title>リスニング・サバイバル（ゲーム＆エンタメ）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .stats {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-weight: 700;
+    }
+    .controls {
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.65; cursor: default; }
+    .btn-sub {
+      background: #334155;
+      color: #f8fafc;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-sub.active {
+      background: #2563eb;
+      color: #fff;
+    }
+    .tag {
+      display: inline-block;
+      background: #0f172a;
+      color: #93c5fd;
+      border: 1px solid #1d4ed8;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .sentence {
+      font-size: 20px;
+      line-height: 1.6;
+      font-weight: 700;
+      margin: 6px 0 14px;
+    }
+    .blank {
+      display: inline-block;
+      min-width: 96px;
+      text-align: center;
+      padding: 0 8px;
+      border-bottom: 3px solid #38bdf8;
+      color: #38bdf8;
+    }
+    .blank.revealed {
+      color: #4ade80;
+      border-bottom-color: #4ade80;
+    }
+    .audio-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-play {
+      flex: 1;
+      background: #2563eb;
+      color: #fff;
+      padding: 12px 14px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 2px solid #334155;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .choice-num {
+      display: inline-flex;
+      width: 24px;
+      height: 24px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      background: #334155;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .choice-btn.correct {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.18);
+    }
+    .choice-btn.wrong {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.18);
+    }
+    .feedback {
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid #22c55e;
+      color: #bbf7d0;
+    }
+    .feedback.ng {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+    }
+    .btn-primary {
+      width: 100%;
+      background: #16a34a;
+      color: #fff;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .review-item {
+      border-top: 1px solid #334155;
+      padding-top: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .muted { color: #94a3b8; font-size: 13px; }
+  </style>
 </head>
-<body style="font-family: sans-serif; padding: 24px; text-align: center;">
-  <h1>リスニングテスト</h1>
-  <button id="playBtn" style="font-size: 18px; padding: 12px 24px;">
-    英語を再生する
-  </button>
+<body>
+  <div class="app" id="app"></div>
+
   <script>
-    document.getElementById("playBtn").addEventListener("click", () => {
+    const QUESTIONS = [
+      {
+        id: "ge-01",
+        scene: "探索・ピンチ",
+        before: "Watch out! There's a trap",
+        answer: "right behind",
+        after: "you!",
+        full: "Watch out! There's a trap right behind you!",
+        choices: ["right behind", "next to", "far from", "in front of"],
+        ja: "気をつけて！すぐ後ろに罠があるよ！",
+        hint: "「right behind」の t が弱まり、リズムよくつながって聞こえます。"
+      },
+      {
+        id: "ge-02",
+        scene: "実況・リアクション",
+        before: "I",
+        answer: "totally forgot",
+        after: "to save my progress.",
+        full: "I totally forgot to save my progress.",
+        choices: ["totally forgot", "hardly noticed", "already saved", "never tried"],
+        ja: "セーブするの、すっかり忘れてた。",
+        hint: "「totally」は「トーダリー」のように母音がつながりやすく、「forgot」と続きます。"
+      },
+      {
+        id: "ge-03",
+        scene: "バトル・リソース",
+        before: "Hold on, I'm",
+        answer: "out of",
+        after: "mana right now.",
+        full: "Hold on, I'm out of mana right now.",
+        choices: ["out of", "out to", "up to", "off of"],
+        ja: "ちょっと待って、今マナが切れてる。",
+        hint: "「out of」は弱くつながって「アウタ」のように聞こえることが多いです。"
+      },
+      {
+        id: "ge-04",
+        scene: "配信・掛け合い",
+        before: "",
+        answer: "Are you serious?",
+        after: "That worked on the first try!",
+        full: "Are you serious? That worked on the first try!",
+        choices: ["Are you serious?", "No big deal.", "Sounds like a plan.", "Never mind."],
+        ja: "マジで？一発で成功したんだけど！",
+        hint: "驚きのリアクション「Are you serious?」のイントネーションと語尾の上がり方に注目です。"
+      },
+      {
+        id: "ge-05",
+        scene: "協力プレイ・作戦",
+        before: "Let's",
+        answer: "take a break",
+        after: "before the boss fight.",
+        full: "Let's take a break before the boss fight.",
+        choices: ["take a break", "make a mistake", "give it a shot", "move on"],
+        ja: "ボス戦の前にちょっと休憩しよう。",
+        hint: "「take a break」は「テイカ・ブレイク」のように語がつながって聞こえます。"
+      },
+      {
+        id: "ge-06",
+        scene: "実況・ギリギリ",
+        before: "Phew,",
+        answer: "that was close!",
+        after: "One hit left.",
+        full: "Phew, that was close! One hit left.",
+        choices: ["that was close!", "that makes sense!", "my bad!", "count me in!"],
+        ja: "ふぅ、ギリギリだった！あと1発くらったら終わりだった。",
+        hint: "危機一髪の「that was close!」は「ザッワズ・クロース」のように短くまとまります。"
+      },
+      {
+        id: "ge-07",
+        scene: "配信・中断",
+        before: "",
+        answer: "Hang on a sec.",
+        after: "My mic is muted.",
+        full: "Hang on a sec. My mic is muted.",
+        choices: ["Hang on a sec.", "Take your time.", "Good point.", "I get it."],
+        ja: "ちょっと待って。マイクがミュートになってた。",
+        hint: "「Hang on a sec.」は「ちょっと待って（数秒）」の定番フレーズです。"
+      },
+      {
+        id: "ge-08",
+        scene: "会話・同意",
+        before: "Yeah,",
+        answer: "sounds like a plan.",
+        after: "Let's do it.",
+        full: "Yeah, sounds like a plan. Let's do it.",
+        choices: ["sounds like a plan.", "no wonder.", "not even close.", "good luck with that."],
+        ja: "うん、いい案だね。やろう。",
+        hint: "「sounds like a plan」は「サウンズライカ・プラン」のように滑らかにつながります。"
+      },
+      {
+        id: "ge-09",
+        scene: "探索・発見",
+        before: "Look over there!",
+        answer: "What's going on",
+        after: "by the gate?",
+        full: "Look over there! What's going on by the gate?",
+        choices: ["What's going on", "Where are we", "How do I", "Why not"],
+        ja: "あっち見て！門のあたりで何が起きてるんだ？",
+        hint: "「What's going on」は「ワッツ・ゴーイン・オン」と一連の塊で聞こえます。"
+      },
+      {
+        id: "ge-10",
+        scene: "エンタメ・ツッコミ",
+        before: "Wait,",
+        answer: "let me check",
+        after: "the chat first.",
+        full: "Wait, let me check the chat first.",
+        choices: ["let me check", "make me laugh", "tell me why", "show me how"],
+        ja: "待って、先にコメント欄を確認させて。",
+        hint: "「let me」は弱くつながって「レミ」のように聞こえることがあります。"
+      }
+    ];
+
+    const STORAGE_KEY = "listening_survival_highscore_v1";
+
+    const state = {
+      phase: "title", // title | playing | result
+      lives: 3,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      highScore: Number(localStorage.getItem(STORAGE_KEY) || 0),
+      rate: 1.0,
+      queue: [],
+      index: 0,
+      locked: false,
+      lastResult: null, // { correct, choice, hint }
+      mistakes: []
+    };
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance("Watch out! Behind you!");
+      const u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US";
+      u.rate = state.rate;
       speechSynthesis.speak(u);
-    });
+    }
+
+    function startGame() {
+      state.phase = "playing";
+      state.lives = 3;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.queue = shuffle(QUESTIONS);
+      state.index = 0;
+      state.locked = false;
+      state.lastResult = null;
+      state.mistakes = [];
+      render();
+      speak(currentQuestion().full);
+    }
+
+    function currentQuestion() {
+      return state.queue[state.index % state.queue.length];
+    }
+
+    function nextQuestion() {
+      state.index += 1;
+      if (state.index % state.queue.length === 0) {
+        state.queue = shuffle(QUESTIONS);
+      }
+      state.locked = false;
+      state.lastResult = null;
+      render();
+      speak(currentQuestion().full);
+    }
+
+    function finishGame() {
+      state.phase = "result";
+      state.locked = false;
+      speechSynthesis.cancel();
+      if (state.score > state.highScore) {
+        state.highScore = state.score;
+        localStorage.setItem(STORAGE_KEY, String(state.highScore));
+      }
+      render();
+    }
+
+    function selectChoice(choice) {
+      if (state.phase !== "playing" || state.locked) return;
+      state.locked = true;
+      const q = currentQuestion();
+      const isCorrect = choice === q.answer;
+
+      if (isCorrect) {
+        state.combo += 1;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+        const gained = 100 + Math.min(state.combo - 1, 5) * 20;
+        state.score += gained;
+        state.lastResult = {
+          correct: true,
+          choice,
+          hint: `+${gained} pt（${q.ja}）`
+        };
+        render();
+        setTimeout(() => {
+          if (state.phase === "playing") nextQuestion();
+        }, 850);
+      } else {
+        state.lives -= 1;
+        state.combo = 0;
+        state.mistakes.push({ question: q, choice });
+        state.lastResult = {
+          correct: false,
+          choice,
+          hint: q.hint
+        };
+        render();
+        setTimeout(() => {
+          if (state.phase !== "playing") return;
+          if (state.lives <= 0) {
+            finishGame();
+          } else {
+            nextQuestion();
+          }
+        }, 1800);
+      }
+    }
+
+    function setRate(newRate) {
+      state.rate = newRate;
+      render();
+      if (state.phase === "playing") {
+        speak(currentQuestion().full);
+      }
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      const hearts = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, 3 - state.lives));
+
+      if (state.phase === "title") {
+        app.innerHTML = `
+          <div class="card">
+            <div class="tag">ゲーム＆エンタメ・リスニング</div>
+            <h1 style="margin: 0 0 8px; font-size: 24px;">聞き取りサバイバル</h1>
+            <p class="muted" style="margin: 0 0 14px;">
+              流れる英語を聞いて、空欄に入るフレーズを4択で選ぶリスニング特化ミニゲームです。スペルは気にせず「音のつながり」と「文脈」で聞き取りましょう。
+            </p>
+            <p style="margin: 0 0 16px; font-weight: 700;">ハイスコア: ${state.highScore} pt</p>
+            <button class="btn-primary" id="startBtn">スタート（ライフ3）</button>
+          </div>
+        `;
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        return;
+      }
+
+      if (state.phase === "playing") {
+        const q = currentQuestion();
+        const revealed = Boolean(state.lastResult);
+        const blankText = revealed ? q.answer : "？？？";
+
+        const choicesHtml = q.choices.map((c, idx) => {
+          let cls = "choice-btn";
+          if (state.lastResult) {
+            if (c === q.answer) cls += " correct";
+            else if (c === state.lastResult.choice && !state.lastResult.correct) cls += " wrong";
+          }
+          return `
+            <button class="${cls}" data-choice="${c.replace(/"/g, "&quot;")}" ${state.locked ? "disabled" : ""}>
+              <span class="choice-num">${idx + 1}</span>
+              <span>${c}</span>
+            </button>
+          `;
+        }).join("");
+
+        const fb = state.lastResult;
+        const fbCls = fb ? `feedback show ${fb.correct ? "ok" : "ng"}` : "feedback";
+
+        app.innerHTML = `
+          <div class="card">
+            <div class="topbar">
+              <div class="stats">
+                <span style="color:#fb7185;">${hearts}</span>
+                <span>${state.score} pt</span>
+                <span style="color:#facc15;">${state.combo}x</span>
+              </div>
+              <div class="controls">
+                <button class="btn-sub ${state.rate === 0.85 ? "active" : ""}" id="rateSlow">0.85x</button>
+                <button class="btn-sub ${state.rate === 1.0 ? "active" : ""}" id="rateNormal">1.0x</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="tag">${q.scene}</div>
+            <div class="sentence">
+              ${q.before ? q.before + " " : ""}<span class="blank ${revealed ? "revealed" : ""}">${blankText}</span>${q.after ? " " + q.after : ""}
+            </div>
+            <div class="audio-row">
+              <button class="btn-play" id="replayBtn">🔊 もういちど聞く</button>
+            </div>
+          </div>
+
+          <div class="${fbCls}">
+            ${fb ? (fb.correct ? `<strong>正解！</strong> ${fb.hint}` : `<strong>正解は「${q.answer}」</strong><br>${fb.hint}`) : ""}
+          </div>
+
+          <div class="choices">${choicesHtml}</div>
+        `;
+
+        document.getElementById("rateSlow").addEventListener("click", () => setRate(0.85));
+        document.getElementById("rateNormal").addEventListener("click", () => setRate(1.0));
+        document.getElementById("replayBtn").addEventListener("click", () => speak(q.full));
+
+        document.querySelectorAll(".choice-btn").forEach((btn) => {
+          btn.addEventListener("click", () => selectChoice(btn.dataset.choice));
+        });
+        return;
+      }
+
+      if (state.phase === "result") {
+        const reviewHtml = state.mistakes.length === 0
+          ? `<p class="muted" style="margin-top: 10px;">今回のミスはありませんでした！</p>`
+          : state.mistakes.map((m, i) => `
+              <div class="review-item">
+                <div><strong>${m.question.full}</strong></div>
+                <div class="muted">${m.question.ja}</div>
+                <div style="color:#fca5a5;">あなたの選択: ${m.choice} / 正解: <span style="color:#4ade80;">${m.question.answer}</span></div>
+                <div class="muted">${m.question.hint}</div>
+                <button class="btn-sub review-play" data-idx="${i}" style="margin-top: 6px;">🔊 聞き直す</button>
+              </div>
+            `).join("");
+
+        app.innerHTML = `
+          <div class="card">
+            <div class="tag">リザルト</div>
+            <h2 style="margin: 0 0 10px;">スコア: ${state.score} pt</h2>
+            <p style="margin: 0 0 6px;">最大コンボ: <strong>${state.maxCombo}</strong> / ハイスコア: <strong>${state.highScore} pt</strong></p>
+            <button class="btn-primary" id="retryBtn" style="margin-top: 12px;">もう一度遊ぶ</button>
+          </div>
+
+          <div class="card">
+            <h3 style="margin: 0;">間違えた問題の復習</h3>
+            ${reviewHtml}
+          </div>
+        `;
+
+        document.getElementById("retryBtn").addEventListener("click", startGame);
+        document.querySelectorAll(".review-play").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const item = state.mistakes[Number(btn.dataset.idx)];
+            if (item) speak(item.question.full);
+          });
+        });
+      }
+    }
+
+    render();
   </script>
 </body>
 </html>
